@@ -168,6 +168,12 @@ header.bar h2 { flex: 1; font-size: clamp(18px, 3.4vw, 28px); }
 .stab-info b, .kv.stab b, .kv.stab span { color: #ffd76a; }
 .weapon-info { margin: 6px 0 0; font-size: 12px; color: #f3e6c4; }
 .weapon-info b { color: #e8d2a8; }
+/* Bici (v0.19, BMX) */
+.bike-pick { margin: 8px 0 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.bike-pick:empty { display: none; }
+.bike-pick .bike-label { font-size: 11px; font-weight: 700; color: #9ff0ff; text-transform: uppercase; letter-spacing: .04em; }
+.bike-pick .seg button { padding: 4px 10px 4px 6px; font-size: 12px; display: inline-flex; align-items: center; gap: 6px; }
+.bike-pick .seg button img { height: 22px; width: auto; image-rendering: pixelated; }
 .dev-weapon { margin: 8px 0 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .dev-weapon:empty { display: none; }
 .dev-weapon .dev-label { font-size: 11px; font-weight: 700; color: #ff9fd0; text-transform: uppercase; letter-spacing: .04em; }

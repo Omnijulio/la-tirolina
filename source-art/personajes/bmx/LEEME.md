@@ -1,30 +1,28 @@
-# BMX · La Trolina Fighters
+# BMX azul y cuarto de tubo · La Trolina Fighters
 
-«BMX» es el nombre provisional del luchador. Extrae el ZIP y abre `visor.html` para reproducir la entrada y el ultimate en los dos escenarios.
+Extrae el ZIP y abre `visor.html`. El selector muestra la entrada en la BMX azul, el ultimate de fachada, el ultimate de interior, el combate y la galería de la bici y las rampas. Este paquete incluye el atlas y los retratos del luchador y puede importarse por sí solo.
 
-| Archivo | Contenido |
+| Recurso | Archivos |
 |---|---|
-| `fighter.png` y `fighter.json` | Atlas de combate de 1152 × 2816 px y 30 secuencias configuradas. Las secuencias usan poses clave que se reutilizan entre cuadros. |
-| `portraits/` | Retratos transparentes para el selector y el HUD. |
-| `tiras/` | Tiras de combate, entrada en BMX y acciones del ultimate. |
-| `objetos/` | BMX independiente, andamios exterior e interior, sus fases de montaje, ladrillo y puro. |
-| `efectos/` | Humo y destello de curación, separados para poder animar su posición y opacidad. |
-| `extension.json` | Anclajes, plataformas, tiempos de animación y eventos de la entrada y el ultimate. |
+| BMX de la foto | `objetos/bmx-azul-perfil.png`, `bmx-azul-frontal-34.png`, `bmx-azul-trasera-34.png` y `bmx-azul-caballito.png`. También están juntos en `objetos/bmx-azul-vistas.png`. |
+| Entrada con la bici azul | `tiras/bmx-rodar.png`, `bmx-frenar.png` y `bmx-bajar.png`. Dos poses por tira. |
+| Salto, contacto y bajada | `tiras/bmx-salto-rampa.png`. Ocho poses de 256 × 224 px, cuatro columnas y dos filas. |
+| Cuartos de tubo de cemento | `objetos/rampa-exterior.png` y `objetos/rampa-interior.png`. Cada sprite compacto tiene su propio perfil de rodadura. |
+| Datos y movimiento | `fighter.json`, `extension.json`, `bmx-rampa.json` y `bmx-movimiento.js`. |
 
-## Entrada y combate
+## Secuencia del ultimate
 
-El luchador mira a la derecha. El atlas de combate usa celdas de **192 × 176 px** y ancla **(56,160)**. El atlas puede cargarse con la misma estructura de secuencias usada por Rizos. El personaje usa el botellín común del juego en el ataque ordinario `throwBottle`. Los rangos de impacto y tiempos son valores iniciales para probar en el motor.
+1. Monta el andamio y el cuarto de tubo. Los eventos `scaffold-build` y `ramp-build` se emiten desde la tira `montar-andamio`. En la fachada usa el segundo piso y el cuarto de tubo alto. Dentro del bar usa el piso único y el cuarto de tubo bajo.
+2. Desde la plataforma, reproduce el lanzamiento del ladrillo y la calada del puro. El evento de curación sigue siendo único por activación y propone un 12 % de la vida máxima.
+3. El luchador monta en la BMX, despega del andamio, pasa por el ápice del salto y aterriza en la rampa con la bici inclinada en la dirección de la pendiente.
+4. Recorre la rampa hasta el suelo con las poses de descenso y pedaleo. Al terminar, enlaza con `bmx-bajar` y `idle` si el motor necesita recuperar la guardia.
 
-La entrada usa celdas de **256 × 224 px** y ancla **(108,208)**. Desplaza el conjunto de personaje y bicicleta durante `bmx-rodar`, reproduce `bmx-frenar` y después `bmx-bajar`. El último cuadro contiene `return-to-base` con el punto desde el que enlazar a `idle`. Puedes dibujar el sprite de la BMX aparcada después de ese enlace. Las poses de entrada ya incluyen la bicicleta.
+## Integración
 
-Para mirar a la izquierda, refleja cada celda sobre su ancla y refleja también los puntos de mano y boca. Mantén el filtrado de vecino más próximo al escalar. Las dimensiones, eventos y posiciones de cada cuadro están en los JSON.
+`bmx-rampa.json` describe las ocho poses con rectángulo de atlas, anclaje, inclinación nativa y contactos de rueda en coordenadas de celda. `track` describe la superficie de cada rampa desde su extremo alto a la izquierda hasta el suelo a la derecha. `landingX` es la fracción del recorrido a la que llega el centro de la bici.
 
-## Ultimate del andamio
+El módulo `bmx-movimiento.js` permite convertir el perfil a coordenadas del escenario con `trackInWorld(ramp, x, y, scale)`, consultar la posición y el ángulo de la bici con `rampPosition(track, x, axleSpan)`, y dibujar el salto con `jumpPosition(t, start, landing, arcHeight)`. `t` va de 0 a 1. Convierte `axleSpan` y la altura de arco a la escala del escenario. Al dibujar, usa el anclaje de cada cuadro y aplica la diferencia entre la inclinación devuelta y el ángulo nativo. Para la otra dirección, refleja la escena y sus anclajes respecto al origen de la maniobra.
 
-1. El escenario elige `andamio-exterior` para la fachada y `andamio-interior` para el bar. Planta el sprite por su anclaje inferior. `platforms` indica los apoyos disponibles en coordenadas de imagen. El ultimate usa el segundo piso fuera y el piso único dentro.
-2. Reproduce `montar-andamio`. Cada evento `scaffold-build` cambia el PNG de montaje. Usa la misma posición y escala en los tres pasos. Lleva al actor a la plataforma con la pose `trepar`.
-3. Reproduce `lanzar-ladrillo`. El evento `spawn-projectile` del cuadro de suelta inicia el proyectil independiente en la mano. El ladrillo ya aparece en las poses de preparación. La trayectoria de demostración es un arco animado de videojuego.
-4. Reproduce `fumar-puro`. La calada emite `humo` desde la boca y un único evento `heal` por activación. El valor inicial propuesto es **12 % de la vida máxima**, con límite en la vida máxima. El motor decide qué cantidad aplicar y puede dibujar `curacion` como confirmación.
-5. Baja al personaje y vuelve a `idle`. El andamio y el personaje son imágenes separadas, lo que permite cambiar el orden de dibujo y colocar la estructura junto a la pared del escenario.
+Los fotogramas de entrada y salto ya incorporan al ciclista y su bicicleta. La bici independiente sirve para aparcarla, mostrarla en la plataforma o componer otras poses. El atlas de combate mantiene celdas de 192 × 176 px y el ancla (56,160). Usa vecino más próximo para escalar.
 
-El visor muestra la secuencia y el momento de curación. La integración en la partida, el daño, los controles, las colisiones y el balance se configuran en el motor del juego.
+El visor demuestra los tiempos y el recorrido. Los nombres de eventos en `bmx-rampa.json` sirven para conectar el control de la maniobra al motor, que sigue a cargo de las colisiones y el balance.

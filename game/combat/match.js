@@ -165,10 +165,21 @@
       // Animaciones de cada luchador (las comunes, con lo propio de su arte si lo tiene).
       const datas = {};
       const dataFor = (ch) => datas[ch.id] || (datas[ch.id] = Match.fighterData(ch));
-      const extrasFor = (ch) => {
+      // Bici elegida (v0.19, BMX): sus animaciones («nombre~bici») sustituyen a las de la primera, y su bici
+      // aparcada. Solo cambia el dibujo: lo que se simula sale de `base` (la primera), igual en los dos móviles.
+      const extrasFor = (ch, sel) => {
         const art = (root.TROLINA_CHARACTER_ART || {})[ch.id], img = this.assets.extras && this.assets.extras[ch.id];
-        return art && art.extras && img ? { img: img.sheet, def: art.extras, smoke: img.smoke, scooter: img.scooter, puff: img.puff, puffDef: art.weapon && art.weapon.puff,
-          scaffold: img.scaffold || {}, fx: img.fx || {} } : null;
+        if (!(art && art.extras && img)) return null;
+        const ex = art.extras, bikes = ex.bikes || [], b = bikes.find((x) => x.id === sel.bike) || bikes[0] || null;
+        let def = ex;
+        if (b && b.suffix) {
+          const anims = { ...ex.anims };
+          for (const [k, v] of Object.entries(ex.anims)) if (k.endsWith(b.suffix)) anims[k.slice(0, -b.suffix.length)] = v;
+          def = { ...ex, anims, scooter: b.scooter };
+        }
+        return { img: img.sheet, def, base: ex, bike: b ? b.id : null, smoke: img.smoke,
+          scooter: (b && img.bikes && img.bikes[b.id]) || img.scooter, puff: img.puff, puffDef: art.weapon && art.weapon.puff,
+          scaffold: img.scaffold || {}, ramps: img.ramps || {}, fx: img.fx || {} };
       };
       // Arma (v0.15): la suya (character.weapon) o, en pruebas, la elegida (sel.weapon: id o null = ninguna).
       const weaponFor = (ch, sel) => {
@@ -185,7 +196,7 @@
         const w = weaponFor(sel.character, sel);
         return new Combatant({
           character: sel.character, image: w.images.armed, images: w.images, weapon: w.weapon, data: dataFor(sel.character),
-          loadout: sel.loadout, isCPU, side, extras: extrasFor(sel.character)
+          loadout: sel.loadout, isCPU, side, extras: extrasFor(sel.character, sel)
         });
       };
       this.p1 = mk(0, opts.p1, !!opts.autoplay);
@@ -695,14 +706,17 @@
       this.truce = null;
     }
 
-    /* ---------- BMX: «El andamio» (v0.18) ---------- */
+    /* ---------- BMX: «El andamio» (v0.18; salto a la rampa en v0.19) ---------- */
 
     /** Ultimate de BMX. Como la pausa para el piti, para la pelea (R.ANDAMIO): monta un andamio delante de
-     * la escalera, sube, tira el ladrillo (MOVES.ladrillo), se fuma un puro (cura) y baja. No se mueve del sitio:
-     * el andamio se planta para que el piso le quede debajo, con la escalera hacia el rival. */
+     * la escalera y un cuarto de tubo, sube, tira el ladrillo (MOVES.ladrillo) y se fuma un puro (cura).
+     * Luego se monta en la BMX, salta desde el andamio a la rampa y baja por ella hacia el rival, que sale
+     * empujado hacia atrás. El andamio se planta para que el piso le quede debajo, con la escalera y la
+     * rampa hacia el rival. Todo lo que mueve sale de `extras.base`, igual con cualquier bici. */
     startScaffold(att) {
-      const X = att.extras && att.extras.def, U = X && X.ultimate;
-      const sc = X && X.scaffold && X.scaffold[this.interior ? 'interior' : 'exterior'];
+      const X = att.extras && att.extras.base, U = X && X.ultimate;
+      const place = this.interior ? 'interior' : 'exterior';
+      const sc = X && X.scaffold && X.scaffold[place];
       if (this.truce || this.phase !== 'fight' || !U || U.kind !== 'andamio' || !sc) return false;
       const def = att === this.p1 ? this.p2 : this.p1;
       if (this.grab || def.locked || def.bolsa) return false;   // el rival está en plena ultimate
@@ -716,42 +730,111 @@
       const up = Math.round(sc.rise * P.climbMsPerPx), F = A['fumar-puro'].frames;
       // Fumar: saca el puro, `puffs` caladas (cuadros 2 y 3 de su animación) y lo baja.
       const smoke = F[0][2] + P.puffs * (F[1][2] + F[2][2]) + F[3][2];
-      const phases = [['build', P.buildMs], ['up', up], ['aim', P.aimMs], ['throw', len('lanzar-ladrillo')], ['smoke', smoke], ['down', Math.round(up * P.downMult)]];
+      const phases = [['build', P.buildMs], ['up', up], ['aim', P.aimMs], ['throw', len('lanzar-ladrillo')], ['smoke', smoke]];
+      const Rd = X.ride, ride = Rd && sc.ramp && A[Rd.anim] && X.entrance ? this.rideGeometry(att, sc, Rd, place) : null;
+      if (ride) phases.push(['mount', Rd.ms.mount], ['jump', Rd.ms.jump[place]], ['roll', Rd.ms.roll[place]], ['off', len(X.entrance.sequence[2])]);
+      else phases.push(['down', Math.round(up * P.downMult)]);   // sin rampa: baja por la escalera
       // Su ancla, a `sc.at` px de celda del pie del luchador hacia el rival (mirando a la izquierda, reflejado).
-      const scaffold = { owner: att, def: sc, x: att.f.x + sc.at * att.S * att.facing, flip: att.facing, s: att.S, frame: 0, fading: false, fadeT: 0 };
+      const scaffold = { owner: att, def: sc, x: att.f.x + sc.at * att.S * att.facing, flip: att.facing, s: att.S, frame: 0, fading: false, fadeT: 0,
+        ramp: ride ? { def: sc.ramp, x: att.f.x + sc.ramp.at * att.S * att.facing, alpha: 0 } : null, bike: null };
       this.scaffolds = this.scaffolds.filter((s) => s.owner !== att);
       this.scaffolds.push(scaffold);
-      this.truce = { kind: 'andamio', att, def, t: 0, phases, total: phases.reduce((k, p) => k + p[1], 0), scaffold,
-        rise: -sc.rise * att.S, step: 0, released: false, puffed: 0, lit: false };
+      this.truce = { kind: 'andamio', att, def, t: 0, phases, total: phases.reduce((k, p) => k + p[1], 0), scaffold, ride,
+        rise: -sc.rise * att.S, step: 0, released: false, puffed: 0, lit: false, pushed: false };
       this.superText = { text: '¡' + this.specialOf(att).name.toUpperCase() + '!', t: 0, c: att };
       this.sfx('super');
       if (att === this.p1) this.stats.ultimates++;
       return true;
     }
 
+    /** Recorrido del salto en BMX (px de canvas): `u` es la distancia desde el pie de BMX al empezar, hacia el
+     * rival; la rampa, su perfil de rodadura en u e y del mundo. Monta en el piso, despega pasado su borde,
+     * cae en la rampa (`landing` de su recorrido) y sigue rodando `axle × 0,7` más allá de su final. */
+    rideGeometry(att, sc, Rd, place) {
+      const k = att.S, rp = sc.ramp, [rax, ray] = rp.anchor;
+      const track = rp.track.map(([x, y]) => [(rp.at + x - rax) * k, C.GROUND + (y - ray) * k]);
+      const axle = Rd.axle * Rd.zoom * k, plat = C.GROUND - sc.rise * k;
+      const launch = (sc.at + sc.deck[1] + Rd.past) * k, mount = launch - Rd.run * k;
+      const t0 = track[0][0], t1 = track[track.length - 1][0];
+      return { k, f: att.facing, foot: att.f.x, track, axle, plat, mount, launch,
+        land: t0 + (t1 - t0) * rp.landing, end: t1 + axle * 0.7, arc: (Rd.height[place] || 60) * k * R.ANDAMIO.jumpArc, u: mount };
+    }
+
+    /** Altura de la rampa en `u` (el perfil, de tramo en tramo). */
+    rampY(track, u) {
+      if (u <= track[0][0]) return track[0][1];
+      for (let i = 1; i < track.length; i++) {
+        const a = track[i - 1], b = track[i];
+        if (u <= b[0]) return a[1] + (b[1] - a[1]) * (u - a[0]) / (b[0] - a[0]);
+      }
+      return track[track.length - 1][1];
+    }
+
+    /** La bici apoyada en la rampa con el centro en `u`: las dos ruedas en el perfil, a `axle` una de otra. */
+    rampPos(G, u) {
+      let lo = 0, hi = G.axle / 2;
+      for (let i = 0; i < 14; i++) {
+        const h = (lo + hi) / 2;
+        if (R.dhypot(2 * h, this.rampY(G.track, u + h) - this.rampY(G.track, u - h)) > G.axle) hi = h; else lo = h;
+      }
+      const h = (lo + hi) / 2, ry = this.rampY(G.track, u - h), fy = this.rampY(G.track, u + h);
+      return { u, y: (ry + fy) / 2, angle: R.datan2(fy - ry, 2 * h) };
+    }
+
+    /** Coloca la bici (su centro, en el suelo o la rampa) y empuja al rival si se le echa encima. */
+    placeRider(tr, u, y, angle, pose) {
+      const att = tr.att, G = tr.ride, def = tr.def, A = this.arena;
+      const toX = (v) => G.foot + v * G.f;
+      // BMX no se sale del escenario: la bici se para en la pared.
+      const lim = G.f > 0 ? (A.maxX - G.foot) : (G.foot - A.minX);
+      u = Math.min(u, lim);
+      // Empuje: el rival tiene que quedar por delante de la rueda delantera (y contra la pared, la bici se para).
+      // El centro del rival, a media bici, un palmo y su medio cuerpo (con los puños en guardia) por delante.
+      const room = G.axle / 2 + 30 + 90 * (def.size || 1);
+      if (def.state !== 'ko' && (def.cx - G.foot) * G.f < u + room) {
+        const L = this.limitsFor(att);
+        def.cx = Math.max(Math.min(G.foot + (u + room) * G.f, L.max), L.min);
+        def.vx = 0; def.sync();
+        const got = (def.cx - G.foot) * G.f;
+        if (got < u + room) u = Math.max(G.u, got - room);
+        if (def.hitstun <= 0) { def.hitAt = def.t; def.hitHeavy = false; }   // trastabilla mientras le empuja (sin daño)
+        def.hitstun = Math.max(def.hitstun, 160);
+        if (!tr.pushed) { tr.pushed = true; this.popup(def, '¡APARTA!', '#9ff0ff'); this.sfx('block'); this.dust(def.cx, C.GROUND, 0.6); }
+      }
+      G.u = u;
+      att.cx = toX(u); att.sync();
+      const Rd = att.extras.base.ride;
+      att.extraPose = { anim: Rd.anim, frame: Rd.poses[pose], dx: toX(u) - att.f.x, dy: y - C.GROUND, rot: angle, zoom: Rd.zoom, ride: true };
+    }
+
     updateScaffold(tr, dt) {
-      const att = tr.att, A = att.extras.def.anims, P = R.ANDAMIO, sc = tr.scaffold;
+      const att = tr.att, A = att.extras.base.anims, P = R.ANDAMIO, sc = tr.scaffold, G = tr.ride;
       tr.t += dt;
       if (tr.t >= tr.total) { this.cancelTruce(); return; }
       let t = tr.t, i = 0;
       while (t >= tr.phases[i][1]) { t -= tr.phases[i][1]; i++; }
-      const [phase, ms] = tr.phases[i];
+      const [phase, ms] = tr.phases[i], q = t / ms;
+      const smooth = (x) => x * x * (3 - 2 * x), mix = (a, b, x) => a + (b - a) * x;
       if (phase === 'build') {
-        // Cada fase del montaje cambia la imagen del andamio (y suena a hierro).
+        // Cada fase del montaje cambia la imagen del andamio (y suena a hierro); la rampa aparece a la vez.
         const B = A['montar-andamio'], f = this.extraFrame(B, t, ms);
         att.extraPose = { anim: 'montar-andamio', frame: f };
         const step = B.build ? B.build[f] : f + 1;
         sc.frame = Math.max(0, Math.min(step, sc.def.frames) - 1);
+        if (sc.ramp) sc.ramp.alpha = B.rampAlpha ? B.rampAlpha[f] : 1;
         if (step !== tr.step) { tr.step = step; this.sfx('block'); this.dust(sc.x, C.GROUND, 0.35); }
       } else if (phase === 'up' || phase === 'down') {
         // Trepa peldaño a peldaño (sin trigonometría: es parte de la simulación).
         sc.frame = sc.def.frames - 1;
-        const k = phase === 'up' ? t / ms : 1 - t / ms, n = Math.max(2, Math.round(sc.def.rise / 14));
+        if (sc.ramp) sc.ramp.alpha = 1;
+        const k = phase === 'up' ? q : 1 - q, n = Math.max(2, Math.round(sc.def.rise / 14));
         const j = Math.min(n - 1, Math.floor(k * n)), u = k * n - j;
         const T = A.trepar, tl = T.frames.reduce((s, f) => s + f[2], 0);
         att.extraPose = { anim: 'trepar', frame: this.extraFrame(T, t % tl), dy: tr.rise * (j + u * u * (3 - 2 * u)) / n };
       } else if (phase === 'aim') {
         att.extraPose = { anim: 'lanzar-ladrillo', frame: 0, dy: tr.rise };   // ladrillo en alto, apuntando
+        // Se ha subido la bici: la de la entrada ya no está abajo, espera en el piso.
+        if (G && !sc.bike) { sc.bike = { x: G.foot + G.mount * G.f, y: G.plat }; this.parked = this.parked.filter((p) => p.owner !== att); }
       } else if (phase === 'throw') {
         const L = A['lanzar-ladrillo'], f = this.extraFrame(L, t);
         att.extraPose = { anim: 'lanzar-ladrillo', frame: f, dy: tr.rise };
@@ -760,7 +843,7 @@
           const from = this.extraPoint(att, L, L.release.at);
           this.spawnBrick(att, tr.def, { x: from.x, y: from.y + tr.rise });
         }
-      } else {
+      } else if (phase === 'smoke') {
         // Se fuma el puro: saca el puro, da `puffs` caladas (cada una cura su parte y echa humo) y lo baja.
         const F = A['fumar-puro'], d = F.frames.map((fr) => fr[2]), puff = d[1] + d[2];
         let f = 3, n = -1;
@@ -777,6 +860,39 @@
           const mouth = F.emit ? this.extraPoint(att, F, F.emit.at) : { x: att.cx, y: C.GROUND - 200 };
           this.scaffoldFx.push({ kind: 'humo', c: att, x: mouth.x, y: mouth.y + tr.rise, t: 0, life: 730 });
           this.scaffoldFx.push({ kind: 'curacion', c: att, x: att.f.x + 71 * att.S * att.facing, y: C.GROUND + tr.rise - 72 * att.S, t: 0, life: 730 });
+        }
+      } else if (phase === 'mount') {
+        // Se monta en la BMX y coge carrerilla por el piso hasta despegar.
+        sc.bike = null;
+        if (!tr.mounted) { tr.mounted = true; this.sfx('dash'); }
+        this.placeRider(tr, mix(G.mount, G.launch, q), G.plat, -0.34 * q, q < 0.68 ? 'montado' : 'despegue');
+      } else if (phase === 'jump') {
+        // Salto del andamio a la rampa: arco hasta su sitio de aterrizaje, con la bici inclinada como la pendiente.
+        if (!tr.land) tr.land = this.rampPos(G, G.land);
+        const L = tr.land, up = q < 0.48, b = up ? smooth(q / 0.48) : smooth((q - 0.48) / 0.52);
+        if (!tr.jumped) { tr.jumped = true; this.sfx('jump'); }
+        this.placeRider(tr, mix(G.launch, L.u, q), mix(G.plat, L.y, q) - 4 * G.arc * q * (1 - q),
+          up ? mix(-0.34, 0, b) : mix(0, L.angle, b), q < 0.27 ? 'despegue' : q < 0.63 ? 'apice' : 'descenso');
+      } else if (phase === 'roll') {
+        // Baja por la rampa y sigue rodando: frena al final. El rival, empujado por delante.
+        if (!tr.landed) { tr.landed = true; this.sfx('land'); this.dust(G.foot + tr.land.u * G.f, tr.land.y, 0.6); }
+        const u0 = tr.land.u, want = mix(u0, G.end, q * (0.68 + 0.32 * q));
+        const pt = this.rampPos(G, Math.max(G.u, Math.min(want, G.u + 2000)));
+        this.placeRider(tr, pt.u, pt.y, pt.angle, q < 0.15 ? 'contacto' : pt.angle > 0.055 ? 'rampa' : (Math.floor(q * 10) % 2 ? 'rodar-b' : 'rodar-a'));
+      } else if (phase === 'off') {
+        // Se baja de la bici donde ha parado (la bici, delante, como al llegar) y la deja aparcada.
+        const B = att.extras.base, D = B.anims[B.entrance.sequence[2]], S = B.scooter;
+        if (!tr.off) {
+          tr.off = true;
+          const foot = G.foot + (G.u - (S.at[0] - D.ref[0]) * G.k) * G.f;   // el pie, para que la bici quede donde estaba
+          att.cx = foot + G.f * C.BODY * att.size; att.cx = Math.max(this.arena.minX, Math.min(this.arena.maxX, att.cx)); att.sync();
+          tr.parkAt = G.foot + G.u * G.f;
+        }
+        att.extraPose = { anim: B.entrance.sequence[2], frame: this.extraFrame(D, t) };
+        if (t + dt >= ms && !tr.parked) {
+          tr.parked = true;
+          const V = att.extras.def, VS = V.scooter, Vref = V.anims[V.entrance.sequence[2]].ref;
+          if (VS && att.extras.scooter) this.parked.push({ owner: att, img: att.extras.scooter, def: VS, x: att.f.x + (VS.at[0] - Vref[0]) * att.S * att.facing, flip: att.facing < 0, s: att.S });
         }
       }
     }
@@ -827,17 +943,37 @@
       }
     }
 
-    /** El andamio (detrás de los luchadores), con la fase del montaje y el fundido al irse. */
+    /** El andamio y el cuarto de tubo (detrás de los luchadores), con la fase del montaje, la bici esperando
+     * en el piso y el fundido al irse. */
     drawScaffolds(c) {
+      const place = this.interior ? 'interior' : 'exterior';
       for (const s of this.scaffolds) {
-        const img = s.owner.extras && s.owner.extras.scaffold[this.interior ? 'interior' : 'exterior'];
-        if (!img) continue;
-        const D = s.def, a = s.fading ? Math.max(0, 1 - s.fadeT / R.ANDAMIO.fadeMs) : 1;
-        c.save(); c.imageSmoothingEnabled = false; c.globalAlpha = a;
-        c.translate(Math.round(s.x), C.GROUND);
-        c.scale(s.s * s.flip, s.s);
-        c.drawImage(img, s.frame * D.cell[0], 0, D.cell[0], D.cell[1], -D.anchor[0], -D.anchor[1], D.cell[0], D.cell[1]);
-        c.restore();
+        const ex = s.owner.extras, img = ex && ex.scaffold[place];
+        const a = s.fading ? Math.max(0, 1 - s.fadeT / R.ANDAMIO.fadeMs) : 1;
+        const R2 = s.ramp, rimg = ex && ex.ramps && ex.ramps[place];
+        if (R2 && rimg && R2.alpha > 0) {
+          const D = R2.def;
+          c.save(); c.imageSmoothingEnabled = false; c.globalAlpha = a * R2.alpha;
+          c.translate(Math.round(R2.x), C.GROUND); c.scale(s.s * s.flip, s.s);
+          c.drawImage(rimg, -D.anchor[0], -D.anchor[1]);
+          c.restore();
+        }
+        if (img) {
+          const D = s.def;
+          c.save(); c.imageSmoothingEnabled = false; c.globalAlpha = a;
+          c.translate(Math.round(s.x), C.GROUND);
+          c.scale(s.s * s.flip, s.s);
+          c.drawImage(img, s.frame * D.cell[0], 0, D.cell[0], D.cell[1], -D.anchor[0], -D.anchor[1], D.cell[0], D.cell[1]);
+          c.restore();
+        }
+        // La BMX esperando en el piso (la de la bici elegida).
+        const B = ex && ex.def.scooter;
+        if (s.bike && B && ex.scooter) {
+          c.save(); c.imageSmoothingEnabled = false;
+          c.translate(Math.round(s.bike.x), Math.round(s.bike.y)); c.scale(s.s * B.scale * s.flip, s.s * B.scale);
+          c.drawImage(ex.scooter, -B.anchor[0], -B.anchor[1]);
+          c.restore();
+        }
       }
     }
 
@@ -1142,7 +1278,7 @@
           // Se baja: el patinete se queda aparcado donde ha frenado (detrás de los luchadores).
           f.entrance = null; f.extraPose = null;
           const S = f.extras.def.scooter, ref = A[e.seq[2]].ref;
-          if (S && f.extras.scooter) this.parked.push({ img: f.extras.scooter, def: S, x: f.f.x + (S.at[0] - ref[0]) * f.S * f.facing, flip: f.facing < 0, s: f.S });
+          if (S && f.extras.scooter) this.parked.push({ owner: f, img: f.extras.scooter, def: S, x: f.f.x + (S.at[0] - ref[0]) * f.S * f.facing, flip: f.facing < 0, s: f.S });
         }
       }
     }

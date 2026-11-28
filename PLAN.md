@@ -1,6 +1,6 @@
 # La Trolina Fighters — plan del proyecto
 
-Estado: **v0.18.1** (28/11/2026). Un jugador contra la CPU, en navegador de escritorio y móvil, publicado en GitHub Pages.
+Estado: **v0.19** (28/11/2026). Un jugador contra la CPU, en navegador de escritorio y móvil, publicado en GitHub Pages.
 
 ## Hecho en v0.2
 
@@ -261,6 +261,27 @@ Rediseño de la pelea (detalle y números en `COMBATE.md`):
 - Multijugador: la ultimate va entera dentro de la simulación, sin azar ni trigonometría, y los ladrillos entran en la comprobación de sincronía.
 - Pruebas: `tests/bmx.test.cjs`.
 
+## Hecho en v0.19 — BMX: bici azul, cuarto de tubo y bici a elegir
+
+- **Tamaño**: BMX vuelve a crecer, al 90 % (`size: 0.9`). Queda como Rizos, un pelo más alto. Siguen valiendo las alturas de golpe a la escala de quien recibe (v0.18.1).
+- **Paquete `la-trolina-bmx-cuarto-de-tubo`** (en Google Drive). Trae la BMX azul de la foto (entrada nueva y bici suelta), dos cuartos de tubo de cemento (alto fuera, bajo dentro) y el salto en BMX: ocho poses de 256×224 con su ancla, su inclinación y el perfil de rodadura de cada rampa (`bmx-rampa.json`). Mismo atlas de combate.
+- **Dos bicis**: la **azul** (nueva, la de siempre) y la **verde** (la de antes, en `source-art/personajes/bmx/extras/bici-verde`).
+  - Se elige en la selección de luchador (*Bici: Azul · Verde*), se recuerda por luchador y se puede probar con `?bici1=verde&bici2=azul`.
+  - Cambia la entrada, la bici aparcada y la del salto. La del salto de la verde se recolorea de la azul al integrar (`juego.json` → `bicis[].tono`).
+  - Solo es dibujo: lo que se simula sale de la primera bici (`extras.base`). En el multijugador cada uno ve la bici que eligió el otro.
+- **«El andamio» con rampa** (unos 7,5 s; el reloj sigue parado):
+  - monta el andamio y, a la vez, el cuarto de tubo, entre el andamio y el rival;
+  - sube, tira el ladrillo y se fuma el puro como antes. Mientras, su bici espera en el piso: la de la entrada ya no está abajo;
+  - se monta, coge carrerilla, salta del andamio y cae en la curva de la rampa;
+  - baja rodando y sigue por el suelo. **El rival sale empujado hacia atrás** por delante de la bici (trastabilla, sin daño, «¡APARTA!»). Contra la pared, la bici se para;
+  - se baja donde ha parado y deja la bici aparcada ahí.
+- El salto va más bajo que en el visor del paquete (`ANDAMIO.jumpArc`), porque si no se salía por arriba. Fuera sube al primer piso del andamio: al 90 %, el segundo no cabe.
+- `tools/integrate_character.py`:
+  - pone en la segunda hoja el salto (`bmx-salto`, con ancla e inclinación por cuadro) y las animaciones de cada bici (`nombre~bici`);
+  - genera las rampas y su perfil, y `ride` con las poses, la escala, los tiempos y la altura del salto;
+  - añade los `bikes` con su bici aparcada.
+- Pruebas: `tests/bmx.test.cjs`.
+
 ## Próximas fases propuestas
 
 ### Fase 0 — Menú del bar
@@ -288,7 +309,8 @@ Rediseño de la pelea (detalle y números en `COMBATE.md`):
 - [ ] Animaciones que faltan: caminar, salto, recibir golpe, caída/KO, victoria, beber (las del combate, encargadas en `ASSETS_COMBATE.md`).
 - [ ] Ultimate propio para el resto de personajes (la estructura `special` ya existe; p. ej. bandeja del Camarero, sprint del Runner).
 - [ ] Pose propia de fumar y de lanzar el dardo.
-- [ ] BMX: nombre definitivo (y el de «El andamio»), su bebida y tabaco (STAB; ¿el puro?) y ajustar jugando el daño del ladrillo y la curación. ¿Compensar que pega desde más cerca por ser pequeño?
+- [ ] BMX: nombre definitivo (y el de «El andamio»), su bebida y tabaco (STAB; ¿el puro?) y ajustar jugando el daño del ladrillo, la curación, lo que dura la ultimate (~7,5 s) y cuánto empuja la rampa.
+- [ ] ¿Elegir bici también para la CPU en la historia? Ahora usa la última elegida para ese luchador.
 
 ### Fase 2b — Fuente y fondos nocturnos (assets en camino)
 - [x] Fuente definitiva.

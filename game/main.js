@@ -83,7 +83,12 @@
           if (ex.scooter) jobs.push([ex.scooter.image, (img) => { box.scooter = img; }]);
           if (art.weapon && art.weapon.puff) jobs.push([art.weapon.puff.image, (img) => { box.puff = img; }]);
           // Ultimate del andamio (BMX, v0.18): andamios de la terraza y del bar, ladrillo, humo y curación.
-          for (const [k, sc] of Object.entries(ex.scaffold || {})) jobs.push([sc.image, (img) => { (box.scaffold || (box.scaffold = {}))[k] = img; }]);
+          for (const [k, sc] of Object.entries(ex.scaffold || {})) {
+            jobs.push([sc.image, (img) => { (box.scaffold || (box.scaffold = {}))[k] = img; }]);
+            if (sc.ramp) jobs.push([sc.ramp.image, (img) => { (box.ramps || (box.ramps = {}))[k] = img; }]);   // cuarto de tubo (v0.19)
+          }
+          // Bicis para elegir (v0.19): la aparcada de cada una.
+          for (const b of ex.bikes || []) if (b.scooter) jobs.push([b.scooter.image, (img) => { (box.bikes || (box.bikes = {}))[b.id] = img; }]);
           for (const [k, fx] of Object.entries(ex.fx || {})) jobs.push([fx.image, (img) => { (box.fx || (box.fx = {}))[k] = img; }]);
         }
         // Arma dibujada (v0.15): su atlas sin ella.
@@ -245,6 +250,12 @@
       else vs();
     },
 
+    /** Bici de un lado (v0.19, BMX): la elegida en la selección o, si no, la última que eligió para ese luchador. */
+    bikeFor(side, charId) {
+      const s = this.session, b = s.bike && s.bike[side];
+      return b || (Save.data.bikes || {})[charId] || undefined;
+    },
+
     /** Arma elegida en pruebas para un lado ('p1' | 'p2'): undefined = la suya; null = ninguna. */
     devWeapon(side) {
       const s = this.session, w = s.mode !== 'online' && s.weapon ? s.weapon[side] : undefined;
@@ -264,8 +275,8 @@
         assets: this.assets,
         stage, stageImages: loaded || this.assets.stage,
         jardinera,
-        p1: { character: c1, weapon: this.devWeapon('p1'), loadout: R.computeLoadout(c1, s.order, d.upgrades, items, ups, { wild: s.wild, jardinera }) },
-        p2: { character: c2, weapon: this.devWeapon('p2'), loadout: R.computeLoadout(c2, s.cpuOrder, {}, items, ups, { wild: s.wild, jardinera, slots: R.cpuSlots(s.difficulty) }) },
+        p1: { character: c1, weapon: this.devWeapon('p1'), bike: this.bikeFor('p1', c1.id), loadout: R.computeLoadout(c1, s.order, d.upgrades, items, ups, { wild: s.wild, jardinera }) },
+        p2: { character: c2, weapon: this.devWeapon('p2'), bike: this.bikeFor('p2', c2.id), loadout: R.computeLoadout(c2, s.cpuOrder, {}, items, ups, { wild: s.wild, jardinera, slots: R.cpuSlots(s.difficulty) }) },
         wild: !!s.wild,
         difficulty: s.difficulty,
         input: this.input, sfx: Sfx, settings: d.settings,
@@ -456,7 +467,8 @@
       const s = this.session, d = Save.data, c = this.charById(s.p1);
       const loadout = R.computeLoadout(c, order, d.upgrades, root.TROLINA_BAR_ITEMS, root.TROLINA_UPGRADES, {});
       this.netMyChar = s.p1;
-      this.netMyReady = { type: 'ready', char: s.p1, order: loadout.order, loadout, v: R.GAME_VERSION, fp: root.TrolinaNet.FINGERPRINT };
+      // La bici solo cambia el dibujo: cada uno ve la que ha elegido el otro.
+      this.netMyReady = { type: 'ready', char: s.p1, bike: this.bikeFor('p1', s.p1), order: loadout.order, loadout, v: R.GAME_VERSION, fp: root.TrolinaNet.FINGERPRINT };
       this.net.send(this.netMyReady);
       UI.show('netwait', {});
       this.netMaybeStart();
@@ -471,8 +483,8 @@
         stage: this.pickStage(),
         fountain: R.pickFountain(st.fountain, st.fountainLight),
         jardinera: !!st.jardinera,
-        p1: { char: this.netMyReady.char, order: this.netMyReady.order, loadout: this.netMyReady.loadout },
-        p2: { char: this.netTheirReady.char, order: this.netTheirReady.order, loadout: this.netTheirReady.loadout }
+        p1: { char: this.netMyReady.char, bike: this.netMyReady.bike, order: this.netMyReady.order, loadout: this.netMyReady.loadout },
+        p2: { char: this.netTheirReady.char, bike: this.netTheirReady.bike, order: this.netTheirReady.order, loadout: this.netTheirReady.loadout }
       };
       this.net.send({ type: 'start', cfg });
       this.startNetMatch(cfg);
@@ -496,8 +508,8 @@
         // La info del ambiente (lluvia, nieve…) es la misma en los dos; si una imagen falla, se ve la noche.
         stage: this.stageById(cfg.stage), stageImages: this.stageCache[cfg.stage] || this.assets.stage,
         jardinera: cfg.jardinera,
-        p1: { character: c1, loadout: lo(cfg.p1) },
-        p2: { character: c2, loadout: lo(cfg.p2) },
+        p1: { character: c1, bike: cfg.p1.bike, loadout: lo(cfg.p1) },
+        p2: { character: c2, bike: cfg.p2.bike, loadout: lo(cfg.p2) },
         wild: false, difficulty: 'normal',
         input: null, sfx: Sfx, settings: d.settings,
         police: false, fountain: cfg.fountain,
@@ -639,8 +651,9 @@
         difficulty: params.get('diff') || 'normal',
         order: { botellin: Number(params.get('bottles') || 4) },
         wild: params.has('wild'),
-        // Arma en pruebas (v0.15): ?arma1=baston|botellin|none&arma2=…
-        weapon: { p1: params.get('arma1') || undefined, p2: params.get('arma2') || undefined }
+        // Arma en pruebas (v0.15): ?arma1=baston|botellin|none&arma2=…; bici (v0.19): ?bici1=verde&bici2=azul
+        weapon: { p1: params.get('arma1') || undefined, p2: params.get('arma2') || undefined },
+        bike: { p1: params.get('bici1') || undefined, p2: params.get('bici2') || undefined }
       });
       this.session.cpuOrder = R.cpuOrder(this.session.difficulty, this.charById(this.session.p2));
       this.session.fountain = R.pickFountain(Save.data.settings.fountain, Save.data.settings.fountainLight);

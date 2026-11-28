@@ -19,11 +19,10 @@
           "h": 224,
           "duration": 125,
           "bounds": {
-            "x": 59,
+            "x": 58,
             "y": 54,
-            "w": 139,
-            "h": 155,
-            "count": 9893
+            "w": 140,
+            "h": 155
           },
           "events": []
         },
@@ -34,11 +33,10 @@
           "h": 224,
           "duration": 125,
           "bounds": {
-            "x": 58,
+            "x": 59,
             "y": 54,
-            "w": 140,
-            "h": 155,
-            "count": 10104
+            "w": 139,
+            "h": 155
           },
           "events": []
         }
@@ -61,11 +59,10 @@
           "h": 224,
           "duration": 185,
           "bounds": {
-            "x": 65,
+            "x": 64,
             "y": 55,
-            "w": 133,
-            "h": 154,
-            "count": 9128
+            "w": 134,
+            "h": 154
           },
           "events": []
         },
@@ -76,11 +73,10 @@
           "h": 224,
           "duration": 240,
           "bounds": {
-            "x": 67,
+            "x": 68,
             "y": 58,
-            "w": 131,
-            "h": 151,
-            "count": 9004
+            "w": 130,
+            "h": 151
           },
           "events": []
         }
@@ -103,11 +99,10 @@
           "h": 224,
           "duration": 230,
           "bounds": {
-            "x": 36,
+            "x": 37,
             "y": 55,
-            "w": 162,
-            "h": 154,
-            "count": 10436
+            "w": 161,
+            "h": 154
           },
           "events": []
         },
@@ -118,18 +113,17 @@
           "h": 224,
           "duration": 250,
           "bounds": {
-            "x": 23,
+            "x": 24,
             "y": 61,
-            "w": 175,
-            "h": 148,
-            "count": 10034
+            "w": 174,
+            "h": 148
           },
           "events": [
             {
               "type": "return-to-base",
               "animation": "idle",
               "actorAnchorInCell": {
-                "x": 34,
+                "x": 36,
                 "y": 208
               }
             }
@@ -164,6 +158,11 @@
             {
               "type": "scaffold-build",
               "step": 1
+            },
+            {
+              "type": "ramp-build",
+              "step": 1,
+              "alpha": 0
             }
           ]
         },
@@ -184,6 +183,11 @@
             {
               "type": "scaffold-build",
               "step": 2
+            },
+            {
+              "type": "ramp-build",
+              "step": 2,
+              "alpha": 0.55
             }
           ]
         },
@@ -204,6 +208,11 @@
             {
               "type": "scaffold-build",
               "step": 3
+            },
+            {
+              "type": "ramp-build",
+              "step": 3,
+              "alpha": 1
             }
           ]
         }
@@ -424,10 +433,10 @@
     "bmx": {
       "image": "objetos/bmx.png",
       "width": 162,
-      "height": 113,
+      "height": 121,
       "anchor": {
         "x": 81,
-        "y": 112
+        "y": 120
       }
     },
     "andamio-exterior": {
@@ -512,6 +521,180 @@
         "x": 23,
         "y": 43
       }
+    },
+    "rampa-exterior": {
+      "image": "objetos/rampa-exterior.png",
+      "width": 163,
+      "height": 89,
+      "anchor": {
+        "x": 0,
+        "y": 81.73
+      },
+      "track": [
+        {
+          "x": 5.92,
+          "y": 7.646
+        },
+        {
+          "x": 22.17,
+          "y": 7.646
+        },
+        {
+          "x": 39.553,
+          "y": 7.646
+        },
+        {
+          "x": 40.939,
+          "y": 12.034
+        },
+        {
+          "x": 42.073,
+          "y": 20.056
+        },
+        {
+          "x": 44.214,
+          "y": 28.455
+        },
+        {
+          "x": 47.489,
+          "y": 36.728
+        },
+        {
+          "x": 51.772,
+          "y": 44.625
+        },
+        {
+          "x": 57.566,
+          "y": 52.899
+        },
+        {
+          "x": 65.376,
+          "y": 61.297
+        },
+        {
+          "x": 74.698,
+          "y": 68.693
+        },
+        {
+          "x": 85.405,
+          "y": 74.71
+        },
+        {
+          "x": 96.742,
+          "y": 78.596
+        },
+        {
+          "x": 109.213,
+          "y": 80.852
+        },
+        {
+          "x": 124.328,
+          "y": 81.604
+        },
+        {
+          "x": 141.334,
+          "y": 81.73
+        },
+        {
+          "x": 159.851,
+          "y": 81.73
+        }
+      ],
+      "landingX": 0.43,
+      "constructionAlpha": [
+        0,
+        0.55,
+        1
+      ],
+      "shape": "quarter-pipe",
+      "material": "concrete"
+    },
+    "rampa-interior": {
+      "image": "objetos/rampa-interior.png",
+      "width": 136,
+      "height": 56,
+      "anchor": {
+        "x": 0,
+        "y": 53.008
+      },
+      "track": [
+        {
+          "x": 4.022,
+          "y": 6.357
+        },
+        {
+          "x": 13.376,
+          "y": 6.357
+        },
+        {
+          "x": 24.6,
+          "y": 6.357
+        },
+        {
+          "x": 26.845,
+          "y": 8.601
+        },
+        {
+          "x": 28.248,
+          "y": 14.771
+        },
+        {
+          "x": 30.492,
+          "y": 20.755
+        },
+        {
+          "x": 33.579,
+          "y": 26.551
+        },
+        {
+          "x": 37.414,
+          "y": 31.973
+        },
+        {
+          "x": 42.558,
+          "y": 37.396
+        },
+        {
+          "x": 48.358,
+          "y": 42.631
+        },
+        {
+          "x": 55.092,
+          "y": 46.838
+        },
+        {
+          "x": 62.762,
+          "y": 49.923
+        },
+        {
+          "x": 71.928,
+          "y": 51.886
+        },
+        {
+          "x": 82.311,
+          "y": 52.821
+        },
+        {
+          "x": 93.442,
+          "y": 53.008
+        },
+        {
+          "x": 110.278,
+          "y": 53.008
+        },
+        {
+          "x": 131.323,
+          "y": 53.008
+        }
+      ],
+      "landingX": 0.45,
+      "constructionAlpha": [
+        0,
+        0.55,
+        1
+      ],
+      "shape": "quarter-pipe",
+      "material": "concrete"
     }
   },
   "entrance": {
@@ -522,7 +705,7 @@
       "idle"
     ],
     "rideDurationSuggested": 1050,
-    "note": "Las poses de entrada incorporan la bici. Usa la bici independiente al aparcarla."
+    "note": "Las poses de entrada incorporan la nueva BMX azul. Usa la bici independiente al aparcarla."
   },
   "ultimate": {
     "order": [
@@ -530,18 +713,23 @@
       "trepar",
       "lanzar-ladrillo",
       "fumar-puro",
-      "trepar",
+      "bmx-montar",
+      "bmx-saltar",
+      "bmx-aterrizar",
+      "bmx-bajar-rampa",
       "idle"
     ],
     "exterior": {
       "scaffold": "andamio-exterior",
       "platformLevel": 2,
-      "placement": "fachada"
+      "placement": "fachada",
+      "ramp": "rampa-exterior"
     },
     "interior": {
       "scaffold": "andamio-interior",
       "platformLevel": 1,
-      "placement": "suelo interior"
+      "placement": "suelo interior",
+      "ramp": "rampa-interior"
     },
     "cartoonBrick": {
       "delivery": "arco de videojuego",
@@ -551,7 +739,9 @@
       "sourceEvent": "heal",
       "oncePerActivation": true,
       "cap": "maxHP"
-    }
+    },
+    "brickAndHealRemainOnPlatform": true,
+    "rampData": "bmx-rampa.json"
   },
   "rendering": {
     "units": "px y ms",

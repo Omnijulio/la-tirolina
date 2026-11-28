@@ -440,7 +440,7 @@
           <div class="roster"></div>
           <div class="detail">
             <canvas class="big" width="192" height="176"></canvas>
-            <div class="info"><h3></h3><p class="tag"></p><div class="statwrap"></div><p class="special-info"></p><p class="stab-info"></p><p class="weapon-info"></p><div class="dev-weapon"></div><p class="lock muted"></p></div>
+            <div class="info"><h3></h3><p class="tag"></p><div class="statwrap"></div><p class="special-info"></p><p class="stab-info"></p><p class="weapon-info"></p><div class="bike-pick"></div><div class="dev-weapon"></div><p class="lock muted"></p></div>
           </div>
         </div>
         <footer class="actions">
@@ -503,6 +503,16 @@
         if (!b) return;
         devPick[chosen] = b.dataset.weapon; root.TrolinaSfx.play('select'); refresh();
       });
+      // Bici (v0.19): para quien tiene varias (BMX). Se recuerda por luchador.
+      const bikesOf = (c) => { const a = (root.TROLINA_CHARACTER_ART || {})[c.id]; return (a && a.extras && a.extras.bikes) || []; };
+      const bikeOf = (c) => { const bk = bikesOf(c), id = (d.bikes || {})[c.id]; return bk.some((b) => b.id === id) ? id : (bk[0] && bk[0].id); };
+      const bikeBox = node.querySelector('.bike-pick');
+      bikeBox.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-bike]');
+        if (!b) return;
+        d.bikes = d.bikes || {}; d.bikes[chosen] = b.dataset.bike; g.save.save();
+        root.TrolinaSfx.play('select'); refresh();
+      });
       const diffBtns = node.querySelectorAll('[data-diff]');
       const setDiff = (id) => { s.difficulty = id; d.difficulty = id; g.save.save(); diffBtns.forEach((b) => b.classList.toggle('on', b.dataset.diff === id)); };
       diffBtns.forEach((b) => b.addEventListener('click', () => { setDiff(b.dataset.diff); root.TrolinaSfx.play('select'); }));
@@ -523,6 +533,12 @@
           ? '<b>Arma · ' + esc(w.name) + ':</b> ×' + String(w.power).replace('.', ',') + ' de fuerza' + (w.reach >= 15 ? ', más alcance' : '') +
             (w.guardCost < 1 ? ' y se cubre mejor' : '') + '. Se le cae con una guardia justa o un combo de ' + R.WEAPON.disarmCombo + ' golpes; ' +
             (w.pickup ? 'la recoge al pasar por encima o vuelve sola' : 'le ponen otro') + ' a los ' + Math.round(R.WEAPON.returnMs / 1000) + ' s.'
+          : '';
+        const bk = bikesOf(c), bid = bikeOf(c);
+        bikeBox.innerHTML = bk.length > 1
+          ? '<span class="bike-label">Bici</span><div class="seg">' + bk.map((b) =>
+            '<button data-bike="' + esc(b.id) + '" data-silent="1"' + (b.id === bid ? ' class="on"' : '') + '>' +
+            (b.scooter ? '<img src="' + esc(b.scooter.image) + '" alt="">' : '') + esc(b.name) + '</button>').join('') + '</div>'
           : '';
         devBox.innerHTML = devOn(c)
           ? '<span class="dev-label">Arma (pruebas)</span><div class="seg">' + ['none'].concat(DEVW.weapons).map((id) =>
@@ -547,6 +563,8 @@
         const cc = chars.find((x) => x.id === chosen);
         s.weapon = s.weapon || {};
         s.weapon[step] = devOn(cc) ? weaponOf(cc) : undefined;
+        s.bike = s.bike || {};
+        s.bike[step] = bikesOf(cc).length > 1 ? bikeOf(cc) : undefined;
         if (step === 'p1') {
           s.p1 = chosen; d.selected = chosen; g.save.save();
           if (story) { s.p2 = root.TROLINA_STORY[d.story.stage]; this.show('barra'); }

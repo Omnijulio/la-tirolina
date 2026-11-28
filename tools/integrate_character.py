@@ -99,6 +99,12 @@ def import_complete(pkg):
     for a in ext['actions'].values():
         (ex / a['image']).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(pkg / a['image'], ex / a['image'])
+    rd = ext.get('ultimate', {}).get('rampData')   # salto en BMX y rampas (v0.19)
+    if rd and (pkg / rd).exists():
+        shutil.copy2(pkg / rd, ex / rd)
+        img = json.loads((pkg / rd).read_text(encoding='utf-8'))['image']
+        (ex / img).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(pkg / img, ex / img)
     for name in ('objetos', 'efectos'):
         if (pkg / name).is_dir():
             shutil.copytree(pkg / name, ex / name, dirs_exist_ok=True)
@@ -259,71 +265,197 @@ def fit_parked(cell, prop):
     return s, cb[2], pb[2]
 
 
+def _hsv(rgb):
+    import numpy as np
+    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    mx, mn = rgb.max(-1), rgb.min(-1)
+    d = mx - mn
+    h = np.zeros_like(mx)
+    m = d > 0
+    rm = m & (mx == r)
+    gm = m & (mx == g) & ~rm
+    bm = m & ~rm & ~gm
+    h[rm] = ((g - b)[rm] / d[rm]) % 6
+    h[gm] = (b - r)[gm] / d[gm] + 2
+    h[bm] = (r - g)[bm] / d[bm] + 4
+    return h * 60, np.where(mx > 0, d / np.maximum(mx, 1e-9), 0), mx
+
+
+def _rgb(h, s, v):
+    import numpy as np
+    c = v * s
+    hp = (h / 60) % 6
+    x = c * (1 - np.abs(hp % 2 - 1))
+    z = np.zeros_like(h)
+    out, done = np.zeros(h.shape + (3,)), np.zeros(h.shape, bool)
+    for lim, parts in ((1, (c, x, z)), (2, (x, c, z)), (3, (z, c, x)), (4, (z, x, c)), (5, (x, z, c)), (6.01, (c, z, x))):
+        m = (hp < lim) & ~done
+        out[m] = np.stack(parts, -1)[m]
+        done |= m
+    return out + (v - c)[..., None]
+
+
+def recolor_bike(im, tono):
+    """La bici del salto en el color de otra bici (juego.json → bicis[].tono): el cuadro (azules y violetas
+    saturados, sin las motas sueltas, que son de los vaqueros) y el manillar (cian) pasan a ese color."""
+    import numpy as np
+    from scipy import ndimage
+    a = np.asarray(im.convert('RGBA')).astype(float) / 255
+    h, s, v = _hsv(a[..., :3])
+    al = a[..., 3] > 0.5
+    frame = al & (h >= 228) & (h < 300) & (s > 0.42)
+    lab, n = ndimage.label(frame, structure=np.ones((3, 3)))
+    if n:
+        sizes = ndimage.sum(frame, lab, range(1, n + 1))
+        keep = np.zeros(n + 1, bool)
+        keep[1:] = sizes >= tono.get('mota', 20)
+        frame = keep[lab]
+    bars = al & (h >= 175) & (h < 208) & (s > 0.35)
+    c, m = tono['cuadro'], tono['manillar']
+    H, S, V = h.copy(), s.copy(), v.copy()
+    H[frame], S[frame], V[frame] = c['tono'], c['sat'], np.clip(c['base'] + c['brillo'] * v[frame], 0, c['max'])
+    H[bars], S[bars], V[bars] = c['tono'], m['sat'], np.clip(m['base'] + m['brillo'] * v[bars], 0, m['max'])
+    out = np.concatenate([_rgb(H, S, V), a[..., 3:4]], -1)
+    return Image.fromarray((out * 255).round().astype(np.uint8))
+
+
 def integrate_actions(src, cid, tune):
-    """Paquete completo (BMX): segunda hoja con la entrada y la ultimate, bici aparcada, andamios,
+    """Paquete completo (BMX): segunda hoja con la entrada y la ultimate, bicis, andamios, rampas,
     ladrillo, humo y curación. Devuelve los datos para art-data.js.
 
     Todas las animaciones van en celdas de 256x224 con el pie en y=208: las de la entrada (256x224,
     con la bici dentro) tal cual; las de la ultimate (192x176, celdas del luchador) pegadas abajo.
-    `ref` es el punto que se dibuja en el ancla del luchador. tune (juego.json → andamio): por sitio,
-    «nivel» (piso donde se sube), «escalera» (x de la escalera en la imagen) y «hasta» (si se queda en
-    una fase del montaje: el andamio montado es esa fase y no la imagen final); «manos»: hasta dónde
-    llegan sus manos al trepar, desde su pie (si no, se mide en la tira)."""
+    `ref` es el punto que se dibuja en el ancla del luchador. El salto en BMX (v0.19, `rampData`) va en
+    `bmx-salto`: cada cuadro con su ancla (el centro de la bici en el suelo) y su inclinación.
+
+    tune (de juego.json):
+      andamio: por sitio, «nivel» (piso donde se sube), «escalera» (x de la escalera en la imagen),
+        «hasta» (si se queda en una fase del montaje) y «hueco» (px entre el andamio y la rampa);
+        «manos»: hasta dónde llegan sus manos al trepar, desde su pie (si no, se mide en la tira).
+      bicis: la primera es la de la carpeta del paquete; las demás, con «carpeta» (su extension.json,
+        su entrada y su bici suelta) y «tono» (su color para el salto, que solo existe con la primera).
+      salto: «zoom» del ciclista del salto respecto a la entrada (dibujado algo más grande)."""
+    T = tune.get('andamio', {})
     ext = json.loads((src / 'extension.json').read_text(encoding='utf-8'))
     acts, P, U = ext['actions'], ext['props'], ext.get('ultimate', {})
     CW = max(a['frameWidth'] for a in acts.values())
     CH = max(a['frameHeight'] for a in acts.values())
     cols = max(len(a['frames']) for a in acts.values())
-    sheet = Image.new('RGBA', (cols * CW, len(acts) * CH), (0, 0, 0, 0))
     entrance = [n for n in ext.get('entrance', {}).get('order', []) if n in acts]
     ultimate = list(dict.fromkeys(n for n in U.get('order', []) if n in acts))
-    # Las celdas de la entrada son más grandes que las del luchador: su pie está donde lo deja el evento
-    # return-to-base de la última (en las demás, el mismo sitio de la celda).
-    hand = next((e['actorAnchorInCell'] for f in acts[entrance[-1]]['frames'] for e in f.get('events', [])
-                 if e.get('type') == 'return-to-base'), None) if entrance else None
-    anims = {}
-    for row, (name, a) in enumerate(acts.items()):
-        strip = Image.open(src / a['image']).convert('RGBA')
+    bikes = tune.get('bicis') or [{'id': 'bici', 'nombre': 'Bici'}]
+    rows, anims = [], {}   # rows: (nombre, [celdas])
+
+    def foot_of(acts_, names):
+        # Las celdas de la entrada son más grandes que las del luchador: su pie está donde lo deja el
+        # evento return-to-base de la última (en las demás, el mismo sitio de la celda).
+        return next((e['actorAnchorInCell'] for f in acts_[names[-1]]['frames'] for e in f.get('events', [])
+                     if e.get('type') == 'return-to-base'), None) if names else None
+
+    def add(name, a, folder, foot):
+        strip = Image.open(folder / a['image']).convert('RGBA')
         oy = CH - a['frameHeight']
-        foot = hand if name in entrance and hand else a['anchor']
-        out = {'loop': bool(a.get('loop')), 'ref': [foot['x'], foot['y'] + oy], 'frames': []}
+        f0 = foot or a['anchor']
+        out = {'loop': bool(a.get('loop')), 'ref': [f0['x'], f0['y'] + oy], 'frames': []}
+        cells = []
         for i, f in enumerate(a['frames']):
-            sheet.paste(strip.crop((f['x'], f['y'], f['x'] + f['w'], f['y'] + f['h'])), (i * CW, row * CH + oy))
-            out['frames'].append([i * CW, row * CH, f['duration']])
+            cell = Image.new('RGBA', (CW, CH), (0, 0, 0, 0))
+            cell.paste(strip.crop((f['x'], f['y'], f['x'] + f['w'], f['y'] + f['h'])), (0, oy))
+            cells.append(cell)
+            out['frames'].append([0, 0, f['duration']])
             for e in f.get('events', []):
                 t = e.get('type')
                 if t == 'scaffold-build':     # cambia la fase del andamio que se está montando
                     out.setdefault('build', [0] * len(a['frames']))[i] = e['step']
+                elif t == 'ramp-build':       # la rampa aparece a la vez
+                    out.setdefault('rampAlpha', [1] * len(a['frames']))[i] = e.get('alpha', 1)
                 elif t == 'spawn-projectile':   # suelta el ladrillo desde la mano
                     out['release'] = {'frame': i, 'at': [e['socket']['x'], e['socket']['y'] + oy]}
                 elif t == 'emit-effect':        # el humo sale de la boca
                     out['emit'] = {'frame': i, 'at': [e['socket']['x'], e['socket']['y'] + oy]}
                 elif t == 'heal':               # la calada: cura una vez
                     out['heal'] = {'frame': i, 'fraction': e.get('amountFractionSuggested', 0.12)}
+        rows.append((name, cells))
         anims[name] = out
+
+    hand = foot_of(acts, entrance)
+    for name, a in acts.items():
+        add(name, a, src, hand if name in entrance else None)
+
+    # Salto en BMX (v0.19): ocho poses de 256x224 con su ancla y su inclinación; con cada bici.
+    rd_name = U.get('rampData')
+    rd = json.loads((src / rd_name).read_text(encoding='utf-8')) if rd_name and (src / rd_name).exists() else None
+    jump_strip = Image.open(src / rd['image']).convert('RGBA') if rd else None
+
+    def add_jump(name, strip):
+        cells, out = [], {'loop': False, 'ref': [0, 0], 'frames': []}
+        for pose, f in rd['frames'].items():
+            cell = Image.new('RGBA', (CW, CH), (0, 0, 0, 0))
+            cell.paste(strip.crop((f['x'], f['y'], f['x'] + f['w'], f['y'] + f['h'])), (0, CH - f['h']))
+            cells.append(cell)
+            out['frames'].append([0, 0, 100, round(f['anchor']['x'], 2), round(f['anchor']['y'] + CH - f['h'], 2), round(f['angle'], 5)])
+        rows.append((name, cells))
+        anims[name] = out
+
+    if rd:
+        add_jump('bmx-salto', jump_strip)
+    # Las otras bicis: su entrada (mismos nombres con «~id») y el salto recoloreado.
+    for b in bikes[1:]:
+        folder = src / b['carpeta']
+        vext = json.loads((folder / 'extension.json').read_text(encoding='utf-8'))
+        vacts = vext['actions']
+        vhand = foot_of(vacts, entrance)
+        for name in entrance:
+            add(f'{name}~{b["id"]}', vacts[name], folder, vhand)
+        if rd and b.get('tono'):
+            add_jump(f'bmx-salto~{b["id"]}', recolor_bike(jump_strip, b['tono']))
+
+    # Hoja: cada animación empieza fila nueva y ocupa las que necesite.
+    nrows = sum(-(-len(c) // cols) for _, c in rows)
+    sheet = Image.new('RGBA', (cols * CW, nrows * CH), (0, 0, 0, 0))
+    r = 0
+    for name, cells in rows:
+        for i, cell in enumerate(cells):
+            x, y = (i % cols) * CW, (r + i // cols) * CH
+            sheet.paste(cell, (x, y))
+            anims[name]['frames'][i][0:2] = [x, y]
+        r += -(-len(cells) // cols)
     save_png(sheet, OUT / f'{cid}-extras.png')
     data = {'image': f'assets/characters/{cid}-extras.png', 'cell': [CW, CH], 'anims': anims}
 
     if entrance:
         data['entrance'] = {'sequence': entrance, 'rideMs': ext['entrance'].get('rideDurationSuggested', 1200)}
-        # Bici aparcada: la suelta, a la escala y en el sitio de la del último cuadro.
-        bike = P.get('bmx') or P.get('bike')
-        if bike:
-            last = acts[entrance[-1]]
+
+        def parked(acts_, folder, bike, out_name):
+            # Bici aparcada: la suelta, a la escala y en el sitio de la del último cuadro de la bajada.
+            last = acts_[entrance[-1]]
             lf = last['frames'][-1]
-            cell = Image.open(src / last['image']).convert('RGBA').crop((lf['x'], lf['y'], lf['x'] + lf['w'], lf['y'] + lf['h']))
-            im = Image.open(src / bike['image']).convert('RGBA')
+            cell = Image.open(folder / last['image']).convert('RGBA').crop((lf['x'], lf['y'], lf['x'] + lf['w'], lf['y'] + lf['h']))
+            im = Image.open(folder / bike['image']).convert('RGBA')
             s, front, pfront = fit_parked(cell, im)
-            shutil.copy2(src / bike['image'], OUT / f'{cid}-bici.png')
-            data['scooter'] = {'image': f'assets/characters/{cid}-bici.png', 'cell': list(im.size),
-                               'anchor': [bike['anchor']['x'], bike['anchor']['y']], 'scale': round(s, 3),
-                               'at': [round(front - (pfront - bike['anchor']['x']) * s, 1), CH - (last['frameHeight'] - last['anchor']['y'])]}
+            shutil.copy2(folder / bike['image'], OUT / out_name)
+            return {'image': f'assets/characters/{out_name}', 'cell': list(im.size),
+                    'anchor': [bike['anchor']['x'], bike['anchor']['y']], 'scale': round(s, 3),
+                    'at': [round(front - (pfront - bike['anchor']['x']) * s, 1), CH - (last['frameHeight'] - last['anchor']['y'])]}
+
+        data['bikes'] = []
+        for i, b in enumerate(bikes):
+            if i == 0:
+                bike = P.get('bmx') or P.get('bike')
+                sc = parked(acts, src, bike, f'{cid}-bici.png') if bike else None
+                data['scooter'] = sc
+            else:
+                folder = src / b['carpeta']
+                vext = json.loads((folder / 'extension.json').read_text(encoding='utf-8'))
+                vb = vext['props'].get('bmx') or vext['props'].get('bike')
+                sc = parked(vext['actions'], folder, vb, f'{cid}-bici-{b["id"]}.png')
+            data['bikes'].append({'id': b['id'], 'name': b.get('nombre', b['id']), 'suffix': '' if i == 0 else '~' + b['id'], 'scooter': sc})
 
     if ultimate:
         data['ultimate'] = {'kind': 'andamio', 'sequence': ultimate}
         # Hasta dónde llegan las manos al trepar (desde su pie): ahí va la escalera.
         climb = acts.get('trepar')
-        reach = tune.get('manos')
+        reach = T.get('manos')
         if reach is None and climb:
             f = climb['frames'][0]
             box = Image.open(src / climb['image']).convert('RGBA').crop((f['x'], f['y'], f['x'] + f['w'], f['y'] + f['h'])).getchannel('A').getbbox()
@@ -333,7 +465,7 @@ def integrate_actions(src, cid, tune):
             setup = U.get(place)
             if not setup:
                 continue
-            p, t = P[setup['scaffold']], tune.get(place, {})
+            p, t = P[setup['scaffold']], T.get(place, {})
             level = t.get('nivel', setup.get('platformLevel', 1))
             plat = next(q for q in p['platforms'] if q['level'] == level)
             files = p.get('construction', []) + [p['image']]
@@ -346,12 +478,34 @@ def integrate_actions(src, cid, tune):
             ax, ay = p['anchor']['x'], p['anchor']['y']
             ladder = t.get('escalera', ax + p['width'] * 0.39)
             deck = Image.open(src / files[-1]).convert('RGBA').getchannel('A').crop((0, plat['y'], p['width'], plat['y'] + 1)).getbbox()
-            data['scaffold'][place] = {
-                'image': f'assets/characters/{cid}-andamio-{place}.png', 'cell': [p['width'], p['height']],
-                'anchor': [ax, ay], 'frames': len(files), 'level': level,   # la última, montado
-                'at': round(reach - (ladder - ax)),     # x de su ancla desde el pie del luchador, hacia el rival
-                'rise': ay - plat['y'],                 # altura del piso (px de celda)
-                'deck': [deck[0] - ax, deck[2] - ax]}   # el piso, desde su ancla
+            at = round(reach - (ladder - ax))
+            sc = {'image': f'assets/characters/{cid}-andamio-{place}.png', 'cell': [p['width'], p['height']],
+                  'anchor': [ax, ay], 'frames': len(files), 'level': level,   # la última, montado
+                  'at': at,                               # x de su ancla desde el pie del luchador, hacia el rival
+                  'rise': ay - plat['y'],                 # altura del piso (px de celda)
+                  'deck': [deck[0] - ax, deck[2] - ax]}   # el piso, desde su ancla
+            # Cuarto de tubo (v0.19): justo después del andamio, hacia el rival, con su perfil de rodadura.
+            rp = rd and setup.get('ramp') and rd['ramps'].get(place)
+            if rp:
+                shutil.copy2(src / rp['image'], OUT / f'{cid}-rampa-{place}.png')
+                sc['ramp'] = {'image': f'assets/characters/{cid}-rampa-{place}.png', 'cell': [rp['width'], rp['height']],
+                              'anchor': [rp['anchor']['x'], rp['anchor']['y']],
+                              'at': at + (p['width'] - ax) + t.get('hueco', 32),   # su ancla, desde el pie del luchador
+                              'track': [[round(q['x'], 2), round(q['y'], 2)] for q in rp['track']],
+                              'landing': rp.get('landingX', 0.45), 'alpha': rp.get('constructionAlpha', [0, 0.55, 1])}
+            data['scaffold'][place] = sc
+        if rd:
+            S = tune.get('salto', {})
+            tm = rd.get('timing', {})
+            data['ride'] = {
+                'anim': 'bmx-salto', 'poses': {k: i for i, k in enumerate(rd['frames'])},
+                'zoom': S.get('zoom', 1), 'axle': rd['axleSpan'],
+                'height': rd.get('height', {}),       # altura del arco del salto (px de celda)
+                'run': S.get('carrerilla', 62),        # de montar a despegar, sobre el piso (px de celda)
+                'past': S.get('vuelo', 9),             # despega pasado el borde del piso
+                'ms': {'mount': tm.get('mount', 260),
+                       'jump': {'exterior': tm.get('jumpExterior', 960), 'interior': tm.get('jumpInterior', 860)},
+                       'roll': {'exterior': tm.get('rollExterior', 740), 'interior': tm.get('rollInterior', 620)}}}
         data['fx'] = {}
         for key in ('ladrillo', 'humo', 'curacion'):
             q = P.get(key)
@@ -359,8 +513,9 @@ def integrate_actions(src, cid, tune):
                 shutil.copy2(src / q['image'], OUT / f'{cid}-{key}.png')
                 data['fx'][key] = {'image': f'assets/characters/{cid}-{key}.png', 'size': [q['width'], q['height']],
                                    'anchor': [q['anchor']['x'], q['anchor']['y']]}
-    print(f'  extras: {len(anims)} animaciones ({CW}x{CH}), bici {"sí" if "scooter" in data else "no"}, '
-          f'andamios {", ".join(data.get("scaffold", {})) or "no"}, efectos {", ".join(data.get("fx", {})) or "no"}')
+    print(f'  extras: {len(anims)} animaciones ({CW}x{CH}), bicis {", ".join(b["id"] for b in data.get("bikes", [])) or "no"}, '
+          f'andamios {", ".join(data.get("scaffold", {})) or "no"}, rampas {", ".join(k for k, v in data.get("scaffold", {}).items() if "ramp" in v) or "no"}, '
+          f'efectos {", ".join(data.get("fx", {})) or "no"}')
     return data
 
 
@@ -479,7 +634,8 @@ def integrate(src, base, rows):
     if (src / 'juego.json').exists():
         extra = json.loads((src / 'juego.json').read_text(encoding='utf-8'))
         extra.pop('_nota', None)
-    tune = extra.pop('andamio', {})   # colocación del andamio (paquetes completos), no va tal cual
+    # Ajustes de los paquetes completos (andamio, bicis, salto): no van tal cual a art-data.js.
+    tune = {k: extra.pop(k) for k in ('andamio', 'bicis', 'salto') if k in extra}
 
     info = {
         **extra,

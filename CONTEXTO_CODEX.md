@@ -1,6 +1,6 @@
 # Contexto para continuar en Codex
 
-Estado: **v0.18.1** (28 de noviembre de 2026): juego jugable de 1 jugador, publicado en GitHub Pages (`Omnijulio/la-tirolina`), construido sobre el kit visual y técnico v1.3 (15/11/2026). Este directorio es un proyecto portátil; no depende de las rutas ni del entorno donde se creó.
+Estado: **v0.19** (28 de noviembre de 2026): juego jugable de 1 jugador, publicado en GitHub Pages (`Omnijulio/la-tirolina`), construido sobre el kit visual y técnico v1.3 (15/11/2026). Este directorio es un proyecto portátil; no depende de las rutas ni del entorno donde se creó.
 
 ## Objetivo del usuario y decisiones aceptadas
 
@@ -145,7 +145,19 @@ Peticiones incorporadas, en orden:
       - `extraPose.dy` sube el cuadro de la segunda hoja; subido, sin sombra.
       - `snapshot()` incluye `ladrillos=`. La CPU la usa con `sp === 'andamio'`.
     - Imágenes: `main.js` carga `extras.scaffold` y `extras.fx` en `assets.extras[id].scaffold` / `.fx`.
-    - **v0.18.1**: BMX con `size: 0.6`. `Combatant.sync` pone el centro del cuerpo a `C.BODY * size` del ancla. Entre luchadores de distinto tamaño, la altura de los golpes se pasa a la escala de quien recibe (`Match.toBody`, en `checkMelee` y `reaches`), y los botellines bajan su arco hacia el más pequeño (`MatchBottles.aimAtSize`). La CPU mide sus distancias de ataque a su tamaño (`CpuBrain.inReach`).
+    - **v0.19** (paquete `la-trolina-bmx-cuarto-de-tubo`):
+      - `size: 0.9`.
+      - **Bicis**: `extras.bikes` (`azul`, la del paquete; `verde`, de `extras/bici-verde`) con su `suffix` y su bici aparcada.
+        - En la hoja van `bmx-rodar~verde`… y `bmx-salto~verde`, recoloreado con `recolor_bike` según `juego.json` → `bicis[].tono`.
+        - `Match` (`extrasFor`) cambia las animaciones de la bici elegida (`sel.bike`) en `extras.def` y su bici aparcada. Lo que se simula usa `extras.base`.
+        - Se elige en la selección (`.bike-pick`, `Save.data.bikes[id]`, `session.bike[side]`, `Game.bikeFor`). En el multijugador viaja en `ready` y `cfg`.
+      - **Rampa**: `scaffold[sitio].ramp` (imagen, ancla, `at` desde el pie de BMX, perfil `track`, `landing`, `alpha` del montaje).
+      - **Salto**: `extras.ride` (poses, `zoom`, `axle`, `height`, `run`, `past` y tiempos). Las fases de la tregua siguen con `mount`, `jump`, `roll` y `off` (sin rampa, `down`).
+        - `rideGeometry` mide el recorrido en `u` (px desde su pie hacia el rival); `rampPos` apoya las dos ruedas en el perfil (con `R.dhypot` y `R.datan2`).
+        - `placeRider` mueve a BMX (`cx` = centro de la bici) y empuja al rival por delante (sin daño, `hitstun` para que trastabille). Contra la pared, la bici se para.
+        - `extraPose` lleva `rot`, `zoom` y `ride`; los cuadros del salto traen `[x, y, ms, ancla x, ancla y, ángulo]` y `Combatant.draw` los gira.
+      - La bici de la entrada desaparece al subir (`parked[].owner`), espera en el piso (`scaffold.bike`) y al final se aparca donde para.
+    - **v0.18.1**: BMX con `size: 0.6` (en v0.19, 0,9). `Combatant.sync` pone el centro del cuerpo a `C.BODY * size` del ancla. Entre luchadores de distinto tamaño, la altura de los golpes se pasa a la escala de quien recibe (`Match.toBody`, en `checkMelee` y `reaches`), y los botellines bajan su arco hacia el más pequeño (`MatchBottles.aimAtSize`). La CPU mide sus distancias de ataque a su tamaño (`CpuBrain.inReach`).
 
 El apodo **El Barbas** sigue siendo el nombre del personaje original. **Rizos** (v0.13, nombre provisional, disponible desde el principio, ultimate «Pausa para el piti» desde v0.14) tiene arte propio. **El Sombrerero** (v0.15, nombre provisional, `sombrero` en los archivos, disponible desde el principio) tiene arte propio con y sin bastón y la ultimate «La bolsita». **BMX** (v0.18, nombre provisional, disponible desde el principio) tiene arte propio, entrada en BMX y la ultimate «El andamio». Los otros cinco luchadores (El Runner, El Peñista, El Camarero, El Motero, El Dueño) son **variantes de color provisionales** del mismo sprite con estadísticas propias; están pensados para sustituirse por arte propio.
 

@@ -40,3 +40,7 @@ Imágenes ya generadas durante el trabajo, conservadas para volver a empaquetar 
 ## BMX (v0.18)
 
 `personajes/bmx/`: del paquete `la-trolina-bmx-assets` se guardan el atlas (`fighter.png`, `fighter.json`), los retratos y `LEEME.md`; en `extras/`, `extension.json`, las tiras de la entrada y de la ultimate, los objetos (bici, andamios con sus fases de montaje, ladrillo, puro) y los efectos (humo, curación). Las tiras sueltas del atlas, el visor y las vistas previas se quedan en el paquete. `juego.json` lleva los ajustes a mano (boca, y piso, escalera y fase final de cada andamio). `tools/integrate_character.py` (sin argumentos) lo vuelve a integrar.
+
+### v0.19: BMX azul y cuarto de tubo
+
+Del paquete `la-trolina-bmx-cuarto-de-tubo` se guardan el atlas (el mismo), los retratos y su `LEEME.md`. En `extras/` van la entrada con la BMX azul, `bmx-rampa.json`, la tira del salto (`tiras/bmx-salto-rampa.png`), las rampas y las vistas de la bici azul. La bici verde de antes (entrada, bici suelta, su `extension.json` y su `LEEME.md`) está en `extras/bici-verde/`. Lo que se ajusta a mano está en `juego.json`: bicis y su color para el salto, escala del salto y hueco entre el andamio y la rampa.
