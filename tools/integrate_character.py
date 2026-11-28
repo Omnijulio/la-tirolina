@@ -330,7 +330,7 @@ def integrate_actions(src, cid, tune):
 
     tune (de juego.json):
       andamio: por sitio, «nivel» (piso donde se sube), «escalera» (x de la escalera en la imagen),
-        «hasta» (si se queda en una fase del montaje) y «hueco» (px entre el andamio y la rampa);
+        «hasta» (si se queda en una fase del montaje) y «hueco» (px entre el andamio y la rampa; 0, pegados);
         «manos»: hasta dónde llegan sus manos al trepar, desde su pie (si no, se mide en la tira).
       bicis: la primera es la de la carpeta del paquete; las demás, con «carpeta» (su extension.json,
         su entrada y su bici suelta) y «tono» (su color para el salto, que solo existe con la primera).
@@ -490,7 +490,7 @@ def integrate_actions(src, cid, tune):
                 shutil.copy2(src / rp['image'], OUT / f'{cid}-rampa-{place}.png')
                 sc['ramp'] = {'image': f'assets/characters/{cid}-rampa-{place}.png', 'cell': [rp['width'], rp['height']],
                               'anchor': [rp['anchor']['x'], rp['anchor']['y']],
-                              'at': at + (p['width'] - ax) + t.get('hueco', 32),   # su ancla, desde el pie del luchador
+                              'at': at + (p['width'] - ax) + t.get('hueco', 0),   # su ancla, desde el pie del luchador (pegada al andamio)
                               'track': [[round(q['x'], 2), round(q['y'], 2)] for q in rp['track']],
                               'landing': rp.get('landingX', 0.45), 'alpha': rp.get('constructionAlpha', [0, 0.55, 1])}
             data['scaffold'][place] = sc

@@ -651,7 +651,7 @@
         }
         if (!online && R.orderCost(next, items) > d.coins) { this.flashError(node, 'No te llega el dinero'); return; }
         if (qty > (order[it.id] || 0)) {
-          root.TrolinaSfx.play(['botellin', 'peterete', 'jager', 'licorcafe', 'tequila', 'destornillador', 'redlabel'].includes(it.id) ? 'gulp' : 'buy');
+          root.TrolinaSfx.play(['botellin', 'peterete', 'jager', 'licorcafe', 'tequila', 'destornillador', 'redlabel', 'barcelo'].includes(it.id) ? 'gulp' : 'buy');
           if (s.wild && root.trolinaBarSnark) this.snarkToast(node, root.trolinaBarSnark(it.id));
         } else root.TrolinaSfx.play('back');
         order = next; render();

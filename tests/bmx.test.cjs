@@ -33,6 +33,12 @@ test('BMX: en el plantel desde el principio, del tamaño de Rizos (un pelo más 
   assert.ok(bmx.size > rizos.size && bmx.size < 1, 'algo más alto que Rizos y más bajo que los demás');
   assert.ok(art && art.portrait && fs.existsSync(path.join(root, art.portrait)));
   assert.ok(art.mouth, 'boca para el pitillo');
+  // STAB (v0.19.1): Barceló con cola y chiflo, en La Barra y con su icono.
+  const { BAR_ITEMS } = require(path.join(root, 'game/data/items.js'));
+  assert.deepEqual(bmx.stab, { drink: 'barcelo', smoke: 'chiflo' });
+  const barcelo = BAR_ITEMS.find((i) => i.id === 'barcelo');
+  assert.ok(barcelo && barcelo.kind === 'drink' && barcelo.name === 'Barceló con cola');
+  assert.ok(fs.existsSync(path.join(root, barcelo.icon.replace(/^img:/, ''))), 'icono del Barceló con cola');
   // Las poses en el aire del paquete venían altas: se bajan como las de los demás.
   for (const k of ['jump:1', 'jump:2', 'jump:3', 'air:0', 'air:2', 'hit:4', 'grabbed:1']) assert.ok(art.loweredAirborne[k] > 0, k);
   assert.ok(!Object.keys(art.loweredAirborne).some((k) => k.startsWith('idle') || k.startsWith('walk')), 'de pie no se toca');
@@ -96,7 +102,7 @@ test('BMX: el andamio y el cuarto de tubo caben en pantalla', () => {
     // La rampa, después del andamio (hacia el rival), del alto al suelo.
     const rp = sc.ramp, tr = rp.track;
     assert.deepEqual(pngSize(rp.image), rp.cell, place + ': rampa');
-    assert.ok(rp.at >= sc.at + sc.cell[0] - sc.anchor[0], place + ': la rampa no se mete en el andamio');
+    assert.equal(rp.at, sc.at + sc.cell[0] - sc.anchor[0], place + ': la rampa, pegada al andamio (v0.19.1)');
     assert.ok(tr.every((p, i) => i === 0 || p[0] > tr[i - 1][0]), place + ': perfil de izquierda a derecha');
     assert.ok(Math.abs(tr[tr.length - 1][1] - rp.anchor[1]) < 1, place + ': acaba en el suelo');
     assert.ok(tr[0][1] < rp.anchor[1] - 40 && sc.rise > rp.anchor[1] - tr[0][1], place + ': alta, pero más baja que el piso');

@@ -2,7 +2,7 @@
 
 Uso: python3 tools/build_drink_icons.py  -> assets/icons/drinks/*.png y assets/icons/smokes/*.png
 Dibujados a mano por código: vaso de Peterete (verde lima con hielo), chupitos,
-destornillador, Red Label con cola, puro, habano, chiflo y paquetes de tabaco (sin
+destornillador, Red Label con cola, Barceló con cola, puro, habano, chiflo y paquetes de tabaco (sin
 logotipos: solo los colores de la cajetilla).
 """
 from pathlib import Path
@@ -77,6 +77,15 @@ def cola_bubbles(im):
     for (x, y) in [(9, 22), (11, 25), (14, 21), (10, 18)]:
         im.putpixel((x, y), (214, 150, 90, 255))
     rect(im, 15, 6, 20, 7, (236, 226, 70, 255)); rect(im, 16, 8, 19, 9, (250, 246, 170, 255))
+
+
+def lime_rim(im):
+    # Ron con cola: rodaja de lima en el borde y pajita negra (sin etiqueta ni marca).
+    for (x, y) in [(9, 22), (12, 26), (14, 20), (10, 17)]:
+        im.putpixel((x, y), (200, 130, 80, 255))
+    rect(im, 14, 6, 20, 7, (110, 180, 40, 255)); rect(im, 15, 8, 19, 9, (200, 238, 120, 255))
+    rect(im, 16, 10, 18, 10, (110, 180, 40, 255))
+    rect(im, 8, 2, 9, 13, (30, 30, 30, 255)); rect(im, 8, 2, 8, 13, (80, 80, 80, 255))
 
 
 def pack(body, body_d, top, band=None):
@@ -176,6 +185,7 @@ def main():
     shot((232, 178, 72, 235), (250, 214, 130, 255), lime_wedge).save(OUT / 'tequila.png')
     highball((247, 160, 40, 240), (255, 205, 110, 255), (214, 120, 20, 245), orange_slice).save(OUT / 'destornillador.png')
     highball((92, 46, 22, 240), (150, 90, 50, 255), (60, 28, 12, 245), cola_bubbles).save(OUT / 'red-label-cola.png')
+    highball((70, 30, 16, 240), (132, 72, 38, 255), (44, 18, 8, 245), lime_rim).save(OUT / 'barcelo-cola.png')
     SMOKES.mkdir(parents=True, exist_ok=True)
     cigar(None).save(SMOKES / 'puro.png')
     cigar((200, 40, 40, 255), length=20, width=5).save(SMOKES / 'habano.png')

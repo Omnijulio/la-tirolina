@@ -73,9 +73,10 @@
     {
       // Arte propio (source-art/personajes/bmx, paquete la-trolina-bmx-assets). Nombre provisional.
       // Bajito (al 90 %: como Rizos, un pelo más alto), ágil y con buena puntería; su ultimate le da algo de vida.
-      // Sin bebida ni tabaco propios (STAB) todavía.
+      // STAB (v0.19.1): Barceló con cola y chiflo.
       id: 'bmx', name: 'BMX', color: '#86b7a3',
       atlas: 'assets/characters/bmx.png', size: 0.9,
+      stab: { drink: 'barcelo', smoke: 'chiflo' },
       tagline: 'Gorra, barba y brazos tatuados. Llega en BMX y, si hace falta, monta un andamio y una rampa en un momento.',
       stats: { hp: 98, power: 1.0, speed: 1.1, tolerance: 0.15, aim: 1.15 },
       unlock: { start: true, price: 0 },

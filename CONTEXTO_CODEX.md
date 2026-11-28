@@ -1,6 +1,6 @@
 # Contexto para continuar en Codex
 
-Estado: **v0.19** (28 de noviembre de 2026): juego jugable de 1 jugador, publicado en GitHub Pages (`Omnijulio/la-tirolina`), construido sobre el kit visual y técnico v1.3 (15/11/2026). Este directorio es un proyecto portátil; no depende de las rutas ni del entorno donde se creó.
+Estado: **v0.19.1** (28 de noviembre de 2026): juego jugable de 1 jugador, publicado en GitHub Pages (`Omnijulio/la-tirolina`), construido sobre el kit visual y técnico v1.3 (15/11/2026). Este directorio es un proyecto portátil; no depende de las rutas ni del entorno donde se creó.
 
 ## Objetivo del usuario y decisiones aceptadas
 
@@ -157,6 +157,7 @@ Peticiones incorporadas, en orden:
         - `placeRider` mueve a BMX (`cx` = centro de la bici) y empuja al rival por delante (sin daño, `hitstun` para que trastabille). Contra la pared, la bici se para.
         - `extraPose` lleva `rot`, `zoom` y `ride`; los cuadros del salto traen `[x, y, ms, ancla x, ancla y, ángulo]` y `Combatant.draw` los gira.
       - La bici de la entrada desaparece al subir (`parked[].owner`), espera en el piso (`scaffold.bike`) y al final se aparca donde para.
+    - **v0.19.1**: STAB de BMX, `barcelo` (Barceló con cola, bebida nueva en `items.js`, icono `assets/icons/drinks/barcelo-cola.png`) y `chiflo`. La rampa, pegada al andamio (`hueco: 0`).
     - **v0.18.1**: BMX con `size: 0.6` (en v0.19, 0,9). `Combatant.sync` pone el centro del cuerpo a `C.BODY * size` del ancla. Entre luchadores de distinto tamaño, la altura de los golpes se pasa a la escala de quien recibe (`Match.toBody`, en `checkMelee` y `reaches`), y los botellines bajan su arco hacia el más pequeño (`MatchBottles.aimAtSize`). La CPU mide sus distancias de ataque a su tamaño (`CpuBrain.inReach`).
 
 El apodo **El Barbas** sigue siendo el nombre del personaje original. **Rizos** (v0.13, nombre provisional, disponible desde el principio, ultimate «Pausa para el piti» desde v0.14) tiene arte propio. **El Sombrerero** (v0.15, nombre provisional, `sombrero` en los archivos, disponible desde el principio) tiene arte propio con y sin bastón y la ultimate «La bolsita». **BMX** (v0.18, nombre provisional, disponible desde el principio) tiene arte propio, entrada en BMX y la ultimate «El andamio». Los otros cinco luchadores (El Runner, El Peñista, El Camarero, El Motero, El Dueño) son **variantes de color provisionales** del mismo sprite con estadísticas propias; están pensados para sustituirse por arte propio.
@@ -349,7 +350,7 @@ Tres PNG alineados de 544×270 (pared 0,18 / mesas 0,55 / suelo y personajes 1 d
 - No hay animaciones dedicadas de caminar, salto, recibir golpe, caída ni victoria (se simulan con poses existentes).
 - Solo El Barbas (dardo), El Peñista (pilón), Rizos (pausa para el piti), El Sombrerero (la bolsita) y BMX (el andamio) tienen ultimate; no hay agacharse ni especiales con comandos.
 - Solo El Sombrerero lleva arma propia. El bastón y el botellín empuñado en otros luchadores son de pruebas y se dibujan encima, con la mano aproximada.
-- Solo El Barbas y Rizos tienen bebida y tabaco propios (STAB).
+- Solo El Barbas, Rizos y BMX tienen bebida y tabaco propios (STAB).
 - Lluvia y nieve son visuales: no cambian la jugabilidad.
 - El interior del bar no tiene ambientes de clima ni de día; los reflejos de la bola se sacaron del fondo con un filtro y alguno muy tenue se queda quieto.
 - Cinemáticas: solo texto y retratos provisionales.

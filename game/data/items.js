@@ -73,6 +73,14 @@
       effect: (m) => { m.powerPct += 15; m.speedPct += 3; m.intox += 2.5; }
     },
     {
+      // STAB de BMX (v0.19.1).
+      id: 'barcelo', kind: 'drink', name: 'Barceló con cola', short: 'Barceló', icon: 'img:assets/icons/drinks/barcelo-cola.png',
+      price: 550, max: 2,
+      good: '+12 % de fuerza y +6 % de velocidad',
+      bad: 'Equivale a 2,5 botellines de puntillo y no da envase',
+      effect: (m) => { m.powerPct += 12; m.speedPct += 6; m.intox += 2.5; }
+    },
+    {
       id: 'energetica', kind: 'drink', name: 'Red Bull', short: 'Red Bull', icon: '⚡',
       price: 250, max: 2,
       good: '+12 % de velocidad',

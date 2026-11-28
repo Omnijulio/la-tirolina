@@ -1,9 +1,9 @@
 {
-  "_nota": "Ajustes a mano para el juego (tools/integrate_character.py los copia a assets/characters/art-data.js). Coordenadas de celda 192x176. andamio: piso al que sube en cada sitio, x de la escalera, «hasta» (fuera se queda en la 2.ª fase: un piso; el segundo no cabe a su tamaño) y «hueco» entre el andamio y el cuarto de tubo (px de celda, del visor del paquete). bicis: la primera es la del paquete (azul, la de la foto); la verde es la de antes (carpeta extras/bici-verde) y su salto se recolorea con «tono». salto: el ciclista del salto está dibujado algo más grande que el de la entrada.",
+  "_nota": "Ajustes a mano para el juego (tools/integrate_character.py los copia a assets/characters/art-data.js). Coordenadas de celda 192x176. andamio: piso al que sube en cada sitio, x de la escalera, «hasta» (fuera se queda en la 2.ª fase: un piso; el segundo no cabe a su tamaño) y «hueco» entre el andamio y el cuarto de tubo (px de celda; 0: pegados). bicis: la primera es la del paquete (azul, la de la foto); la verde es la de antes (carpeta extras/bici-verde) y su salto se recolorea con «tono». salto: el ciclista del salto está dibujado algo más grande que el de la entrada.",
   "mouth": { "x": 95, "y": 44 },
   "andamio": {
-    "exterior": { "nivel": 1, "escalera": 171, "hasta": 2, "hueco": 32 },
-    "interior": { "nivel": 1, "escalera": 133, "hueco": 35 }
+    "exterior": { "nivel": 1, "escalera": 171, "hasta": 2, "hueco": 0 },
+    "interior": { "nivel": 1, "escalera": 133, "hueco": 0 }
   },
   "bicis": [
     { "id": "azul", "nombre": "Azul" },

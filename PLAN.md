@@ -1,6 +1,6 @@
 # La Trolina Fighters — plan del proyecto
 
-Estado: **v0.19** (28/11/2026). Un jugador contra la CPU, en navegador de escritorio y móvil, publicado en GitHub Pages.
+Estado: **v0.19.1** (28/11/2026). Un jugador contra la CPU, en navegador de escritorio y móvil, publicado en GitHub Pages.
 
 ## Hecho en v0.2
 
@@ -282,6 +282,13 @@ Rediseño de la pelea (detalle y números en `COMBATE.md`):
   - añade los `bikes` con su bici aparcada.
 - Pruebas: `tests/bmx.test.cjs`.
 
+## Hecho en v0.19.1 — STAB de BMX y rampa pegada al andamio
+
+- **STAB de BMX**: **Barceló con cola** y **chiflo** (×1,5 de fuerza cada uno si los lleva).
+  - El Barceló con cola es bebida nueva en La Barra: 5,50 €, +12 % de fuerza y +6 % de velocidad, y equivale a 2,5 botellines de puntillo. Icono de vaso de tubo con ron con cola, lima y pajita, sin marca (`tools/build_drink_icons.py`).
+  - El chiflo ya estaba.
+- **La rampa sale pegada al andamio** en la ultimate (`juego.json` → `andamio.<sitio>.hueco: 0`; antes, el hueco del visor del paquete). El salto desde el piso a la rampa queda más corto.
+
 ## Próximas fases propuestas
 
 ### Fase 0 — Menú del bar
@@ -309,7 +316,7 @@ Rediseño de la pelea (detalle y números en `COMBATE.md`):
 - [ ] Animaciones que faltan: caminar, salto, recibir golpe, caída/KO, victoria, beber (las del combate, encargadas en `ASSETS_COMBATE.md`).
 - [ ] Ultimate propio para el resto de personajes (la estructura `special` ya existe; p. ej. bandeja del Camarero, sprint del Runner).
 - [ ] Pose propia de fumar y de lanzar el dardo.
-- [ ] BMX: nombre definitivo (y el de «El andamio»), su bebida y tabaco (STAB; ¿el puro?) y ajustar jugando el daño del ladrillo, la curación, lo que dura la ultimate (~7,5 s) y cuánto empuja la rampa.
+- [ ] BMX: nombre definitivo (y el de «El andamio») y ajustar jugando el daño del ladrillo, la curación, lo que dura la ultimate (~7,5 s) y cuánto empuja la rampa.
 - [ ] ¿Elegir bici también para la CPU en la historia? Ahora usa la última elegida para ese luchador.
 
 ### Fase 2b — Fuente y fondos nocturnos (assets en camino)

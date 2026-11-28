@@ -549,7 +549,7 @@ window.TROLINA_CHARACTER_ART = {
               0,
               81.73
             ],
-            "at": 122,
+            "at": 90,
             "track": [
               [
                 5.92,
@@ -656,7 +656,7 @@ window.TROLINA_CHARACTER_ART = {
               0,
               53.008
             ],
-            "at": 121,
+            "at": 86,
             "track": [
               [
                 4.02,
